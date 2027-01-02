@@ -90,6 +90,9 @@ COMP_POWER_STATUS = "COMP_POWER_STATUS"
 REG_HOT_WATER_STATUS = "REG_HOT_WATER_STATUS"
 REG_HOT_WATER_BOOST = "REG_HOT_WATER_BOOST"
 REG__HOT_WATER_BOOST = "REG__HOT_WATER_BOOST"
+REG_SER_HOT_WATER_MODE = (
+    "REG_SER_HOT_WATER_MODE"  # Hot water mode for Calibra heat pumps
+)
 
 ###############################################################################
 # Pool registers

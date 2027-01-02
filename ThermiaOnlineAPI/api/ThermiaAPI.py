@@ -20,6 +20,7 @@ from ThermiaOnlineAPI.const import (
     REG_HOT_WATER_BOOST,
     REG__HOT_WATER_BOOST,
     REG_OPERATIONMODE,
+    REG_SER_HOT_WATER_MODE,
     THERMIA_CONFIG_URL,
     THERMIA_AZURE_AUTH_URL,
     THERMIA_AZURE_AUTH_CLIENT_ID_AND_SCOPE,
@@ -393,6 +394,10 @@ class ThermiaAPI:
 
     def __get_hot_water_mode_from_group(self, register_group: list) -> Optional[Dict]:
         data = [d for d in register_group if d["registerName"] == REG_OPERATIONMODE]
+        if not data:
+            data = [
+                d for d in register_group if d["registerName"] == REG_SER_HOT_WATER_MODE
+            ]
 
         if len(data) != 1 or data[0].get("registerValue") is None:
             # Hot water mode not supported
