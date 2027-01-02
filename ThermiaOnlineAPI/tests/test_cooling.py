@@ -28,6 +28,17 @@ def test_set_cooling_switch_state(requests_mock):
     assert body["registerValue"] == 1
 
 
+@pytest.mark.parametrize("state", [2, -1, "1", True, None])
+def test_unknown_cooling_switch_state_is_not_sent(requests_mock, state):
+    register_write = requests_mock.post(REGISTERS_URL)
+    _, heat_pump, _ = setup_thermia(requests_mock, "ATEC_DHP_AQ_hot_water.txt")
+
+    heat_pump.set_cooling_switch_state(state)
+
+    assert heat_pump.cooling_switch_state == 0
+    assert not register_write.called
+
+
 # Missing group in diplomat_duo_921.txt, empty group in ncp_1024.txt
 @pytest.mark.parametrize("test_data_file", ["diplomat_duo_921.txt", "ncp_1024.txt"])
 def test_heat_pump_without_cooling_switch(requests_mock, test_data_file):

@@ -1,6 +1,7 @@
 from collections import ChainMap
 from datetime import datetime
 import logging
+import math
 import sys
 
 import requests
@@ -325,88 +326,105 @@ class ThermiaHeatPump:
     def set_hot_water_start_temperature(self, temperature: int):
         self._LOGGER.info("Setting hot water start temperature to " + str(temperature))
 
-        if (
-            self.hot_water_start_temperature is None
-            or self.is_hot_water_start_temperature_read_only
-        ):
-            self._LOGGER.error("Hot water start temperature not available")
-            return
-
-        self.set_register_data_by_register_group_and_name(
-            REG_GROUP_HOT_WATER, REG_SER_HOT_WATER_START, temperature
+        self.__set_number(
+            REG_GROUP_HOT_WATER,
+            REG_SER_HOT_WATER_START,
+            self.__get_hot_water_register_data(REG_SER_HOT_WATER_START),
+            temperature,
         )
 
     def set_hot_water_stop_temperature(self, temperature: int):
         self._LOGGER.info("Setting hot water stop temperature to " + str(temperature))
 
-        if (
-            self.hot_water_stop_temperature is None
-            or self.is_hot_water_stop_temperature_read_only
-        ):
-            self._LOGGER.error("Hot water stop temperature not available")
-            return
-
-        self.set_register_data_by_register_group_and_name(
-            REG_GROUP_HOT_WATER, REG_HOT_WATER_STATUS_STOP, temperature
+        self.__set_number(
+            REG_GROUP_HOT_WATER,
+            REG_HOT_WATER_STATUS_STOP,
+            self.__get_hot_water_register_data(REG_HOT_WATER_STATUS_STOP),
+            temperature,
         )
 
     def set_hot_water_top_up_interval(self, days: int):
         self._LOGGER.info("Setting hot water top-up interval to " + str(days))
 
-        if (
-            self.hot_water_top_up_interval is None
-            or self.is_hot_water_top_up_interval_read_only
-        ):
-            self._LOGGER.error("Hot water top-up interval not available")
-            return
-
-        self.set_register_data_by_register_group_and_name(
-            REG_GROUP_HOT_WATER, REG_SER_HOT_WATER_TOPH_INTER, days
+        self.__set_number(
+            REG_GROUP_HOT_WATER,
+            REG_SER_HOT_WATER_TOPH_INTER,
+            self.__get_hot_water_register_data(REG_SER_HOT_WATER_TOPH_INTER),
+            days,
         )
 
     def set_heating_curve(self, value: int):
         self._LOGGER.info("Setting heating curve to " + str(value))
 
-        if self.heating_curve is None or self.is_heating_curve_read_only:
-            self._LOGGER.error("Heating curve not available")
-            return
-
-        self.set_register_data_by_register_group_and_name(
-            REG_GROUP_HEATING_CURVE, REG_HEATING_HEAT_CURVE, value
+        self.__set_number(
+            REG_GROUP_HEATING_CURVE,
+            REG_HEATING_HEAT_CURVE,
+            self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE),
+            value,
         )
 
-    def set_heating_curve_min(self, value: int):
-        self._LOGGER.info("Setting heating curve min to " + str(value))
+    def set_heating_curve_lower_limit(self, temperature: int):
+        self._LOGGER.info("Setting heating curve lower limit to " + str(temperature))
 
-        if self.heating_curve_min is None or self.is_heating_curve_min_read_only:
-            self._LOGGER.error("Heating curve min not available")
-            return
-
-        self.set_register_data_by_register_group_and_name(
-            REG_GROUP_HEATING_CURVE, REG_HEATING_HEAT_CURVE_MIN, value
+        self.__set_number(
+            REG_GROUP_HEATING_CURVE,
+            REG_HEATING_HEAT_CURVE_MIN,
+            self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MIN),
+            temperature,
         )
 
-    def set_heating_curve_max(self, value: int):
-        self._LOGGER.info("Setting heating curve max to " + str(value))
+    def set_heating_curve_upper_limit(self, temperature: int):
+        self._LOGGER.info("Setting heating curve upper limit to " + str(temperature))
 
-        if self.heating_curve_max is None or self.is_heating_curve_max_read_only:
-            self._LOGGER.error("Heating curve max not available")
-            return
-
-        self.set_register_data_by_register_group_and_name(
-            REG_GROUP_HEATING_CURVE, REG_HEATING_HEAT_CURVE_MAX, value
+        self.__set_number(
+            REG_GROUP_HEATING_CURVE,
+            REG_HEATING_HEAT_CURVE_MAX,
+            self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MAX),
+            temperature,
         )
 
     def set_heat_stop(self, temperature: int):
         self._LOGGER.info("Setting heat stop temperature to " + str(temperature))
 
-        register_name = self.__get_heat_stop_register_name()
-        if register_name is None or self.heat_stop is None or self.is_heat_stop_read_only:
-            self._LOGGER.error("Heat stop temperature not available")
+        self.__set_number(
+            REG_GROUP_HEATING_CURVE,
+            self.__get_heat_stop_register_name(),
+            self.__get_heat_stop_data(),
+            temperature,
+        )
+
+    def __set_number(
+        self,
+        register_group: str,
+        register_name: Optional[str],
+        register_data: Optional[dict],
+        value: float,
+    ):
+        if (
+            register_name is None
+            or register_data is None
+            or register_data["value"] is None
+            or register_data["isReadOnly"]
+        ):
+            self._LOGGER.error("Setting not available or read-only")
+            return
+
+        min_value = register_data["minValue"]
+        max_value = register_data["maxValue"]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or (min_value is not None and value < min_value)
+            or (max_value is not None and value > max_value)
+        ):
+            self._LOGGER.error(
+                "%s is not a number from %s to %s", value, min_value, max_value
+            )
             return
 
         self.set_register_data_by_register_group_and_name(
-            REG_GROUP_HEATING_CURVE, register_name, temperature
+            register_group, register_name, value
         )
 
     def set_cooling_switch_state(self, state: int):
@@ -414,6 +432,10 @@ class ThermiaHeatPump:
 
         if self.cooling_switch_state is None or self.is_cooling_switch_read_only:
             self._LOGGER.error("Cooling switch not available")
+            return
+
+        if type(state) is not int or state not in (0, 1):
+            self._LOGGER.error("Cooling switch state must be 0 or 1")
             return
 
         self.set_register_data_by_register_group_and_name(
@@ -1334,66 +1356,66 @@ class ThermiaHeatPump:
         )
 
     @property
-    def heating_curve_min(self):
+    def heating_curve_lower_limit(self):
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MIN), "value"
         )
 
     @property
-    def heating_curve_min_min_value(self):
+    def heating_curve_lower_limit_min_value(self):
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MIN),
             "minValue",
         )
 
     @property
-    def heating_curve_min_max_value(self):
+    def heating_curve_lower_limit_max_value(self):
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MIN),
             "maxValue",
         )
 
     @property
-    def heating_curve_min_step(self):
+    def heating_curve_lower_limit_step(self):
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MIN), "step"
         )
 
     @property
-    def is_heating_curve_min_read_only(self) -> Optional[bool]:
+    def is_heating_curve_lower_limit_read_only(self) -> Optional[bool]:
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MIN),
             "isReadOnly",
         )
 
     @property
-    def heating_curve_max(self):
+    def heating_curve_upper_limit(self):
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MAX), "value"
         )
 
     @property
-    def heating_curve_max_min_value(self):
+    def heating_curve_upper_limit_min_value(self):
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MAX),
             "minValue",
         )
 
     @property
-    def heating_curve_max_max_value(self):
+    def heating_curve_upper_limit_max_value(self):
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MAX),
             "maxValue",
         )
 
     @property
-    def heating_curve_max_step(self):
+    def heating_curve_upper_limit_step(self):
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MAX), "step"
         )
 
     @property
-    def is_heating_curve_max_read_only(self) -> Optional[bool]:
+    def is_heating_curve_upper_limit_read_only(self) -> Optional[bool]:
         return get_dict_value_or_none(
             self.__get_heating_curve_register_data(REG_HEATING_HEAT_CURVE_MAX),
             "isReadOnly",

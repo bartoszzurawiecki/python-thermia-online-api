@@ -110,16 +110,16 @@ To execute the example file, first run `pip install -r requirements.txt` to inst
 | `heating_curve_max_value` | Maximum heating curve value that can be set, or None if not available |
 | `heating_curve_step` | Step value for the heating curve, or None if not available |
 | `is_heating_curve_read_only` | Boolean value indicating if the heating curve is read-only, or None if not available |
-| `heating_curve_min` | Heating curve minimum supply temperature in Celsius, or None if not available |
-| `heating_curve_min_min_value` | Minimum value for heating curve min, or None if not available |
-| `heating_curve_min_max_value` | Maximum value for heating curve min, or None if not available |
-| `heating_curve_min_step` | Step value for heating curve min, or None if not available |
-| `is_heating_curve_min_read_only` | Boolean value indicating if heating curve min is read-only, or None if not available |
-| `heating_curve_max` | Heating curve maximum supply temperature in Celsius, or None if not available |
-| `heating_curve_max_min_value` | Minimum value for heating curve max, or None if not available |
-| `heating_curve_max_max_value` | Maximum value for heating curve max, or None if not available |
-| `heating_curve_max_step` | Step value for heating curve max, or None if not available |
-| `is_heating_curve_max_read_only` | Boolean value indicating if heating curve max is read-only, or None if not available |
+| `heating_curve_lower_limit` | Lowest supply line temperature the heating curve may ask for, in Celsius, or None if not available |
+| `heating_curve_lower_limit_min_value` | Minimum heating curve lower limit that can be set, or None if not available |
+| `heating_curve_lower_limit_max_value` | Maximum heating curve lower limit that can be set, or None if not available |
+| `heating_curve_lower_limit_step` | Step value for the heating curve lower limit, or None if not available |
+| `is_heating_curve_lower_limit_read_only` | Boolean value indicating if the heating curve lower limit is read-only, or None if not available |
+| `heating_curve_upper_limit` | Highest supply line temperature the heating curve may ask for, in Celsius, or None if not available |
+| `heating_curve_upper_limit_min_value` | Minimum heating curve upper limit that can be set, or None if not available |
+| `heating_curve_upper_limit_max_value` | Maximum heating curve upper limit that can be set, or None if not available |
+| `heating_curve_upper_limit_step` | Step value for the heating curve upper limit, or None if not available |
+| `is_heating_curve_upper_limit_read_only` | Boolean value indicating if the heating curve upper limit is read-only, or None if not available |
 | `heat_stop` | Outdoor heat stop temperature in Celsius, or None if not available |
 | `heat_stop_min_value` | Minimum heat stop temperature that can be set, or None if not available |
 | `heat_stop_max_value` | Maximum heat stop temperature that can be set, or None if not available |
@@ -169,8 +169,8 @@ To execute the example file, first run `pip install -r requirements.txt` to inst
 | `set_hot_water_stop_temperature()` | Set the hot water stop temperature in Celsius for the Heat Pump |
 | `set_hot_water_top_up_interval()` | Set the hot water top-up interval in days for the Heat Pump |
 | `set_heating_curve()` | Set the heating curve value in Celsius for the Heat Pump |
-| `set_heating_curve_min()` | Set the heating curve minimum supply temperature in Celsius for the Heat Pump |
-| `set_heating_curve_max()` | Set the heating curve maximum supply temperature in Celsius for the Heat Pump |
+| `set_heating_curve_lower_limit()` | Set the lowest supply line temperature the heating curve may ask for, in Celsius, for the Heat Pump |
+| `set_heating_curve_upper_limit()` | Set the highest supply line temperature the heating curve may ask for, in Celsius, for the Heat Pump |
 | `set_heat_stop()` | Set the outdoor heat stop temperature in Celsius for the Heat Pump |
 | `set_cooling_switch_state()` | Set the cooling switch state to 0 (off) or 1 (on) for the Heat Pump |
 | --- | --- |

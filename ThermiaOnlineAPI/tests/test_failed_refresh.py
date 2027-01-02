@@ -70,14 +70,14 @@ API_URL = f"{THERMIA_TEST_URL}/api/v1"
         ),
         (
             "ATEC_DHP_AQ_hot_water.txt",
-            "set_heating_curve_min",
-            "heating_curve_min",
+            "set_heating_curve_lower_limit",
+            "heating_curve_lower_limit",
             15,
         ),
         (
             "ATEC_DHP_AQ_hot_water.txt",
-            "set_heating_curve_max",
-            "heating_curve_max",
+            "set_heating_curve_upper_limit",
+            "heating_curve_upper_limit",
             50,
         ),
         (

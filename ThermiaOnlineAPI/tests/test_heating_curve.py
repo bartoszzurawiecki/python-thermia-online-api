@@ -20,17 +20,17 @@ def test_heating_curve_atec(requests_mock):
     assert heat_pump.heating_curve_step == 1.0
     assert heat_pump.is_heating_curve_read_only is False
 
-    assert heat_pump.heating_curve_min == 10.0
-    assert heat_pump.heating_curve_min_min_value == 10.0
-    assert heat_pump.heating_curve_min_max_value == 50.0
-    assert heat_pump.heating_curve_min_step == 1.0
-    assert heat_pump.is_heating_curve_min_read_only is False
+    assert heat_pump.heating_curve_lower_limit == 10.0
+    assert heat_pump.heating_curve_lower_limit_min_value == 10.0
+    assert heat_pump.heating_curve_lower_limit_max_value == 50.0
+    assert heat_pump.heating_curve_lower_limit_step == 1.0
+    assert heat_pump.is_heating_curve_lower_limit_read_only is False
 
-    assert heat_pump.heating_curve_max == 45.0
-    assert heat_pump.heating_curve_max_min_value == 40.0
-    assert heat_pump.heating_curve_max_max_value == 85.0
-    assert heat_pump.heating_curve_max_step == 1.0
-    assert heat_pump.is_heating_curve_max_read_only is False
+    assert heat_pump.heating_curve_upper_limit == 45.0
+    assert heat_pump.heating_curve_upper_limit_min_value == 40.0
+    assert heat_pump.heating_curve_upper_limit_max_value == 85.0
+    assert heat_pump.heating_curve_upper_limit_step == 1.0
+    assert heat_pump.is_heating_curve_upper_limit_read_only is False
 
     assert heat_pump.heat_stop == 16.0
     assert heat_pump.heat_stop_min_value == 0.0
@@ -44,8 +44,8 @@ def test_heating_curve_diplomat_heat_stop_alias(requests_mock):
     _, heat_pump, test_data = setup_thermia(requests_mock, "diplomat_duo_921.txt")
 
     assert heat_pump.heating_curve == 30.0
-    assert heat_pump.heating_curve_min == 20.0
-    assert heat_pump.heating_curve_max == 40.0
+    assert heat_pump.heating_curve_lower_limit == 20.0
+    assert heat_pump.heating_curve_upper_limit == 40.0
     assert heat_pump.heat_stop == 15.0
 
     expected_register_id = next(
@@ -66,8 +66,8 @@ def test_heating_curve_diplomat_heat_stop_alias(requests_mock):
     "setter, value, register_id",
     [
         ("set_heating_curve", 30, HEAT_CURVE_REGISTER_ID),
-        ("set_heating_curve_min", 15, HEAT_CURVE_MIN_REGISTER_ID),
-        ("set_heating_curve_max", 50, HEAT_CURVE_MAX_REGISTER_ID),
+        ("set_heating_curve_lower_limit", 15, HEAT_CURVE_MIN_REGISTER_ID),
+        ("set_heating_curve_upper_limit", 50, HEAT_CURVE_MAX_REGISTER_ID),
         ("set_heat_stop", 18, HEAT_STOP_ATEC_REGISTER_ID),
     ],
 )
@@ -88,12 +88,36 @@ def test_heat_pump_without_heating_curve(requests_mock):
     _, heat_pump, _ = setup_thermia(requests_mock, "ncp_1024.txt")
 
     heat_pump.set_heating_curve(30)
-    heat_pump.set_heating_curve_min(15)
-    heat_pump.set_heating_curve_max(50)
+    heat_pump.set_heating_curve_lower_limit(15)
+    heat_pump.set_heating_curve_upper_limit(50)
     heat_pump.set_heat_stop(18)
 
     assert heat_pump.heating_curve is None
-    assert heat_pump.heating_curve_min is None
-    assert heat_pump.heating_curve_max is None
+    assert heat_pump.heating_curve_lower_limit is None
+    assert heat_pump.heating_curve_upper_limit is None
     assert heat_pump.heat_stop is None
     assert not register_write.called
+
+
+@pytest.mark.parametrize(
+    "setter, lowest, highest",
+    [
+        ("set_heating_curve", 22, 56),
+        ("set_heating_curve_lower_limit", 10, 50),
+        ("set_heating_curve_upper_limit", 40, 85),
+        ("set_heat_stop", 0, 40),
+    ],
+)
+def test_only_heating_curve_values_in_range_are_sent(
+    requests_mock, setter, lowest, highest
+):
+    register_write = requests_mock.post(REGISTERS_URL)
+    _, heat_pump, _ = setup_thermia(requests_mock, "ATEC_DHP_AQ_hot_water.txt")
+
+    for value in (lowest - 1, highest + 1, float("nan"), float("inf"), "30", True):
+        getattr(heat_pump, setter)(value)
+    assert not register_write.called
+
+    for value in (lowest, highest):
+        getattr(heat_pump, setter)(value)
+    assert register_write.call_count == 2
