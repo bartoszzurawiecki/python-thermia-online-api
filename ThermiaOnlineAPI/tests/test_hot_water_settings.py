@@ -119,3 +119,46 @@ def test_read_only_hot_water_setting_is_not_sent(requests_mock):
 
     assert heat_pump.is_hot_water_start_temperature_read_only is True
     assert not register_write.called
+
+
+# The lowest stop temperature follows the start temperature
+def test_range_is_read_again_before_a_change(requests_mock):
+    register_write = requests_mock.post(REGISTERS_URL)
+    _, heat_pump, test_data = setup_thermia(requests_mock, "ATEC_DHP_AQ_hot_water.txt")
+    for register in test_data["groups"]["REG_GROUP_HOT_WATER"]:
+        if register["registerId"] == HOT_WATER_STOP_REGISTER_ID:
+            register["minValue"] = 51.0
+            register["maxValue"] = 70.0
+    requests_mock.get(
+        f"{THERMIA_TEST_URL}/api/v1/Registers/Installations/test-id/Groups/REG_GROUP_HOT_WATER",
+        json=test_data["groups"]["REG_GROUP_HOT_WATER"],
+    )
+
+    assert heat_pump.hot_water_stop_min_temperature_value == 48.0
+    heat_pump.set_hot_water_stop_temperature(50)
+    assert not register_write.called
+
+    heat_pump.set_hot_water_stop_temperature(68)
+    assert register_write.called_once
+
+
+@pytest.mark.parametrize(
+    "group, setter, value",
+    [
+        ("REG_GROUP_HOT_WATER", "set_hot_water_start_temperature", 45),
+        ("REG_GROUP_COOLING", "set_cooling_switch_state", 1),
+    ],
+)
+def test_setting_that_became_read_only_is_not_sent(requests_mock, group, setter, value):
+    register_write = requests_mock.post(REGISTERS_URL)
+    _, heat_pump, test_data = setup_thermia(requests_mock, "ATEC_DHP_AQ_hot_water.txt")
+    requests_mock.get(
+        f"{THERMIA_TEST_URL}/api/v1/Registers/Installations/test-id/Groups/{group}",
+        json=[
+            {**register, "isReadOnly": True} for register in test_data["groups"][group]
+        ],
+    )
+
+    getattr(heat_pump, setter)(value)
+
+    assert not register_write.called

@@ -409,6 +409,12 @@ class ThermiaHeatPump:
             self._LOGGER.error("Setting not available or read-only")
             return
 
+        # The range can have changed since the last update
+        register_data = self.__look_up_register(register_group, register_name)
+        if register_data["isReadOnly"]:
+            self._LOGGER.error("Setting is read-only")
+            return
+
         min_value = register_data["minValue"]
         max_value = register_data["maxValue"]
         if (
@@ -423,9 +429,7 @@ class ThermiaHeatPump:
             )
             return
 
-        self.set_register_data_by_register_group_and_name(
-            register_group, register_name, value
-        )
+        self.__write_register(register_data, value)
 
     def set_cooling_switch_state(self, state: int):
         self._LOGGER.info("Setting cooling switch to " + str(state))
@@ -438,9 +442,12 @@ class ThermiaHeatPump:
             self._LOGGER.error("Cooling switch state must be 0 or 1")
             return
 
-        self.set_register_data_by_register_group_and_name(
-            REG_GROUP_COOLING, REG_ACTIVATE_COOLING, state
-        )
+        register_data = self.__look_up_register(REG_GROUP_COOLING, REG_ACTIVATE_COOLING)
+        if register_data["isReadOnly"]:
+            self._LOGGER.error("Cooling switch is read-only")
+            return
+
+        self.__write_register(register_data, state)
 
     def get_all_available_register_groups(self):
         installation_profile_id = get_dict_value_or_none(
@@ -487,6 +494,11 @@ class ThermiaHeatPump:
     def set_register_data_by_register_group_and_name(
         self, register_group: str, register_name: str, value: int
     ):
+        self.__write_register(
+            self.__look_up_register(register_group, register_name), value
+        )
+
+    def __look_up_register(self, register_group: str, register_name: str) -> dict:
         try:
             register_data = self.get_register_data_by_register_group_and_name(
                 register_group, register_name
@@ -508,6 +520,9 @@ class ThermiaHeatPump:
                 f"Register {register_name} not found in group {register_group}"
             )
 
+        return register_data
+
+    def __write_register(self, register_data: dict, value: float):
         self.__api_interface.set_register_value(self, register_data["id"], value)
         for group in (
             self.__group_pool,
